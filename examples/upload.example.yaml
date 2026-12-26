@@ -1,0 +1,70 @@
+# 示例配置：把 server / uuid / servername / path / Host 换成你自己的节点信息
+# 切勿把填好真实凭据的版本提交到公开仓库
+proxies:
+  - name: "CF节点-优选01"
+    type: vless
+    server: your-server.example.com
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000000
+    tls: true
+    udp: false
+    network: ws
+    servername: your-server.example.com
+    client-fingerprint: chrome
+    ws-opts:
+      path: /your-ws-path
+      headers:
+        Host: your-server.example.com
+  - name: "CF节点-直连IP01"
+    type: vless
+    server: your-server.example.com
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000000
+    tls: true
+    udp: false
+    network: ws
+    servername: your-server.example.com
+    client-fingerprint: chrome
+    ws-opts:
+      path: /your-ws-path
+      headers:
+        Host: your-server.example.com
+  - name: "CF节点-直连IP02"
+    type: vless
+    server: your-server.example.com
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000000
+    tls: true
+    udp: false
+    network: ws
+    servername: your-server.example.com
+    client-fingerprint: chrome
+    ws-opts:
+      path: /your-ws-path
+      headers:
+        Host: your-server.example.com
+proxy-groups:
+  - name: "🚀 节点选择"
+    type: select
+    proxies:
+      - "♻️ 自动测速"
+      - CF节点-优选01
+      - CF节点-直连IP01
+      - CF节点-直连IP02
+  - name: "♻️ 自动测速"
+    type: url-test
+    proxies:
+      - CF节点-优选01
+      - CF节点-直连IP01
+      - CF节点-直连IP02
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+rules:
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - DOMAIN-SUFFIX,cn,DIRECT
+  - GEOSITE,cn,DIRECT
+  - GEOIP,CN,DIRECT
+  - MATCH,🚀 节点选择

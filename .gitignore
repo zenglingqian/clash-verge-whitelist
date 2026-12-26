@@ -1,0 +1,4 @@
+upload.yaml
+*.local.yaml
+*.local.js
+.env
