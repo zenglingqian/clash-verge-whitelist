@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clash Verge 白名单分流配置</title>
+<meta name="description" content="Clash Verge Rev / Mihomo 白名单分流配置：全局扩展脚本接管代理组、规则、DNS 与流量嗅探。">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root{
+    --ink:#10222e; --muted:#5b7183; --card:#ffffff; --accent:#0e7c86; --accent2:#f2a541;
+    --radius:18px; --shadow:0 18px 45px rgba(16,34,46,.16);
+  }
+  html{ scroll-behavior:smooth; }
+  body{ font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#eef4f6; line-height:1.7; }
+  a{ color:var(--accent); text-decoration:none; }
+  /* ---------- hero ---------- */
+  .hero{
+    min-height:100svh; display:flex; flex-direction:column; justify-content:center; align-items:center;
+    text-align:center; color:#fff; padding:96px 24px 72px; position:relative;
+    background:
+      linear-gradient(180deg, rgba(8,30,42,.45) 0%, rgba(8,30,42,.18) 45%, rgba(8,30,42,.62) 100%),
+      url("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2400&q=80") center/cover no-repeat;
+  }
+  .nav{ position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:20px clamp(20px,5vw,56px); }
+  .brand{ font-weight:700; letter-spacing:.04em; font-size:17px; text-shadow:0 2px 12px rgba(0,0,0,.45); }
+  .nav .links{ display:flex; gap:12px; align-items:center; }
+  .nav a{ color:#fff; font-size:14px; opacity:.92; }
+  .lang-btn{ background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.45); color:#fff;
+    border-radius:999px; padding:6px 16px; cursor:pointer; font-size:14px; backdrop-filter:blur(6px); }
+  .lang-btn:hover{ background:rgba(255,255,255,.3); }
+  .hero h1{ font-size:clamp(34px,6.5vw,64px); line-height:1.18; font-weight:800; text-shadow:0 4px 28px rgba(0,0,0,.5); max-width:900px; }
+  .hero p.sub{ margin-top:20px; font-size:clamp(16px,2.4vw,20px); max-width:760px; opacity:.96; text-shadow:0 2px 14px rgba(0,0,0,.55); }
+  .badges{ margin-top:26px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .badge{ background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.4); border-radius:999px;
+    padding:5px 15px; font-size:13px; backdrop-filter:blur(6px); }
+  .downloads{ margin-top:40px; display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+  .btn{ display:inline-flex; align-items:center; gap:9px; border-radius:999px; padding:14px 30px;
+    font-size:16px; font-weight:700; cursor:pointer; border:none; transition:transform .15s ease, box-shadow .15s ease; }
+  .btn:hover{ transform:translateY(-2px); }
+  .btn-primary{ background:var(--accent2); color:#3a2403; box-shadow:0 12px 30px rgba(242,165,65,.45); }
+  .btn-ghost{ background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.55); backdrop-filter:blur(6px); }
+  .btn svg{ width:18px; height:18px; flex:none; }
+  .hero .hint{ margin-top:16px; font-size:13px; opacity:.85; text-shadow:0 1px 8px rgba(0,0,0,.6); }
+  /* ---------- sections ---------- */
+  section{ max-width:1120px; margin:0 auto; padding:76px 24px 8px; }
+  h2{ font-size:clamp(24px,3.6vw,34px); font-weight:800; text-align:center; }
+  .lead{ text-align:center; color:var(--muted); max-width:720px; margin:14px auto 0; }
+  .cards{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:22px; margin-top:42px; }
+  .card{ background:var(--card); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); }
+  .card img{ width:100%; height:170px; object-fit:cover; display:block; }
+  .card .body{ padding:20px 22px 24px; }
+  .card h3{ font-size:18px; margin-bottom:8px; }
+  .card p{ color:var(--muted); font-size:14.5px; }
+  .steps{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:22px; margin-top:42px; counter-reset:step; }
+  .step{ background:var(--card); border-radius:var(--radius); padding:26px 24px; box-shadow:var(--shadow); position:relative; }
+  .step::before{ counter-increment:step; content:counter(step); position:absolute; top:-16px; left:22px;
+    width:34px; height:34px; border-radius:50%; background:var(--accent); color:#fff; font-weight:800;
+    display:flex; align-items:center; justify-content:center; box-shadow:0 8px 18px rgba(14,124,134,.4); }
+  .step h3{ margin:10px 0 8px; font-size:17px; }
+  .step p{ color:var(--muted); font-size:14.5px; }
+  code{ background:#e7eff2; border-radius:6px; padding:1px 7px; font-size:.92em; font-family:ui-monospace,Consolas,monospace; }
+  .dl-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:22px; margin-top:42px; }
+  .dl{ background:var(--card); border-radius:var(--radius); padding:26px 24px; box-shadow:var(--shadow);
+    display:flex; flex-direction:column; gap:8px; }
+  .dl h3{ font-size:17px; }
+  .dl p{ color:var(--muted); font-size:14.5px; flex:1; }
+  .dl .btn{ justify-content:center; margin-top:10px; }
+  .btn-accent{ background:var(--accent); color:#fff; box-shadow:0 10px 24px rgba(14,124,134,.35); }
+  .banner{ margin:76px auto 0; max-width:1120px; padding:0 24px; }
+  .banner-inner{ border-radius:24px; overflow:hidden; position:relative; color:#fff; text-align:center;
+    padding:74px 28px; background:
+      linear-gradient(rgba(10,26,40,.45),rgba(10,26,40,.55)),
+      url("https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2000&q=80") center/cover no-repeat; }
+  .banner-inner h2{ color:#fff; }
+  .banner-inner p{ margin:14px auto 28px; max-width:640px; opacity:.95; }
+  footer{ text-align:center; color:var(--muted); font-size:13.5px; padding:56px 24px 44px; }
+  .toast{ position:fixed; left:50%; bottom:28px; transform:translate(-50%,80px); background:#10222e; color:#fff;
+    padding:12px 24px; border-radius:999px; font-size:14px; opacity:0; transition:all .3s ease; z-index:50;
+    box-shadow:0 14px 34px rgba(0,0,0,.3); pointer-events:none; max-width:90vw; text-align:center; }
+  .toast.show{ transform:translate(-50%,0); opacity:1; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <nav class="nav">
+    <div class="brand">clash-verge-whitelist</div>
+    <div class="links">
+      <a href="https://github.com/zenglingqian/clash-verge-whitelist" target="_blank" rel="noopener">GitHub</a>
+      <button class="lang-btn" id="langBtn" type="button">English</button>
+    </div>
+  </nav>
+
+  <h1 data-zh="Clash Verge 白名单分流配置" data-en="Clash Verge Whitelist Routing Config">Clash Verge 白名单分流配置</h1>
+  <p class="sub"
+     data-zh="全局扩展脚本完全接管代理组、规则、DNS 与流量嗅探。明确需要代理的服务走代理，国内与局域网默认直连，最终兜底 MATCH,DIRECT。"
+     data-en="A global extension script that takes over proxy groups, rules, DNS, and traffic sniffing. Services that need a proxy go through it; domestic and LAN traffic goes direct, with MATCH,DIRECT as the final fallback.">
+     全局扩展脚本完全接管代理组、规则、DNS 与流量嗅探。明确需要代理的服务走代理，国内与局域网默认直连，最终兜底 MATCH,DIRECT。</p>
+
+  <div class="badges">
+    <span class="badge">Clash Verge Rev</span>
+    <span class="badge">Mihomo</span>
+    <span class="badge">Fake-IP DNS</span>
+    <span class="badge" data-zh="纯白名单" data-en="Pure whitelist">纯白名单</span>
+    <span class="badge">Steam</span>
+    <span class="badge">Telegram</span>
+  </div>
+
+  <div class="downloads">
+    <a class="btn btn-primary" href="https://github.com/zenglingqian/clash-verge-whitelist/archive/refs/heads/main.zip">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/></svg>
+      <span data-zh="下载完整项目 (.zip)" data-en="Download full project (.zip)">下载完整项目 (.zip)</span>
+    </a>
+    <button class="btn btn-ghost" type="button"
+      data-download="https://raw.githubusercontent.com/zenglingqian/clash-verge-whitelist/main/clash.js"
+      data-filename="clash.js">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/></svg>
+      <span data-zh="下载 clash.js 脚本" data-en="Download clash.js">下载 clash.js 脚本</span>
+    </button>
+  </div>
+  <p class="hint" data-zh="点击即从 GitHub 直接下载，无需登录" data-en="Direct download from GitHub, no sign-in needed">点击即从 GitHub 直接下载，无需登录</p>
+</header>
+
+<section>
+  <h2 data-zh="为什么用白名单" data-en="Why a whitelist">为什么用白名单</h2>
+  <p class="lead"
+     data-zh="不依赖订阅自带的规则和 DNS。订阅更新后，只要节点还在，脚本生成的结构保持不变。"
+     data-en="No reliance on the subscription's own rules or DNS. After a subscription update, as long as the nodes remain, the generated structure stays the same.">
+     不依赖订阅自带的规则和 DNS。订阅更新后，只要节点还在，脚本生成的结构保持不变。</p>
+
+  <div class="cards">
+    <div class="card">
+      <img src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1000&q=80" alt="阳光洒在山谷上" loading="lazy">
+      <div class="body">
+        <h3 data-zh="个人清单优先" data-en="Personal list first">个人清单优先</h3>
+        <p data-zh="按进程名和域名指定软件走代理或直连：ChatGPT、AiCoin、Muse 走代理，微信、哔哩哔哩、洛雪音乐直连。"
+           data-en="Route apps by process name and domain: ChatGPT, AiCoin, and Muse via proxy; WeChat, Bilibili, and LX Music direct.">
+           按进程名和域名指定软件走代理或直连：ChatGPT、AiCoin、Muse 走代理，微信、哔哩哔哩、洛雪音乐直连。</p>
+      </div>
+    </div>
+    <div class="card">
+      <img src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1000&q=80" alt="云雾缭绕的山丘" loading="lazy">
+      <div class="body">
+        <h3 data-zh="服务独立成组" data-en="Per-service groups">服务独立成组</h3>
+        <p data-zh="YouTube、Google、Telegram、OneDrive、学术等各自成组，默认跟随 PROXY，也可单独点选节点。"
+           data-en="YouTube, Google, Telegram, OneDrive, Scholar, and more each get their own group, defaulting to PROXY with individually selectable nodes.">
+           YouTube、Google、Telegram、OneDrive、学术等各自成组，默认跟随 PROXY，也可单独点选节点。</p>
+      </div>
+    </div>
+    <div class="card">
+      <img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1000&q=80" alt="阳光穿过森林" loading="lazy">
+      <div class="body">
+        <h3 data-zh="DNS 与嗅探接管" data-en="DNS and sniffing takeover">DNS 与嗅探接管</h3>
+        <p data-zh="Fake-IP + 国内 DoH，广告域名空响应；嗅探纯 IP 连接还原域名，堵住自带 DNS 应用的 QUIC 直连漏点。"
+           data-en="Fake-IP with domestic DoH and empty responses for ad domains; sniffing restores domains on pure-IP connections and plugs QUIC leaks from apps with their own DNS.">
+           Fake-IP + 国内 DoH，广告域名空响应；嗅探纯 IP 连接还原域名，堵住自带 DNS 应用的 QUIC 直连漏点。</p>
+      </div>
+    </div>
+    <div class="card">
+      <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1000&q=80" alt="星空下的雪山" loading="lazy">
+      <div class="body">
+        <h3 data-zh="Steam 特殊分流" data-en="Steam-specific routing">Steam 特殊分流</h3>
+        <p data-zh="国服与下载 CDN 直连，商店、登录、社区走代理；直连规则排在进程规则之前，下载不绕路。"
+           data-en="China servers and download CDNs go direct; store, login, and community go via proxy. Direct rules come first so downloads never detour.">
+           国服与下载 CDN 直连，商店、登录、社区走代理；直连规则排在进程规则之前，下载不绕路。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2 data-zh="三步上手" data-en="Get started in three steps">三步上手</h2>
+  <div class="steps">
+    <div class="step">
+      <h3 data-zh="准备节点" data-en="Prepare nodes">准备节点</h3>
+      <p data-zh="复制示例配置填入自己的节点信息，或直接使用已有订阅，脚本只读取节点列表。"
+         data-en="Copy the example config and fill in your nodes, or use an existing subscription — the script only reads its node list.">
+         复制示例配置填入自己的节点信息，或直接使用已有订阅，脚本只读取节点列表。</p>
+    </div>
+    <div class="step">
+      <h3 data-zh="粘贴脚本" data-en="Paste the script">粘贴脚本</h3>
+      <p><span data-zh="在 Clash Verge「全局扩展配置」→「编辑脚本」中粘贴" data-en="In Clash Verge's global extension script editor, paste">在 Clash Verge「全局扩展配置」→「编辑脚本」中粘贴</span>
+         <code>clash.js</code>
+         <span data-zh="全部内容并保存。" data-en="in full and save.">全部内容并保存。</span></p>
+    </div>
+    <div class="step">
+      <h3 data-zh="重载启用" data-en="Reload and enable">重载启用</h3>
+      <p data-zh="重新加载配置确认无报错，保持图形界面 DNS 覆写关闭，选好 PROXY 默认节点即可。"
+         data-en="Reload the config, confirm no errors, keep the GUI DNS override off, and pick your default PROXY node.">
+         重新加载配置确认无报错，保持图形界面 DNS 覆写关闭，选好 PROXY 默认节点即可。</p>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <h2 data-zh="下载" data-en="Downloads">下载</h2>
+  <p class="lead"
+     data-zh="所有文件都直通 GitHub，点击直接下载最新版。"
+     data-en="Every file links straight to GitHub — click to download the latest version.">
+     所有文件都直通 GitHub，点击直接下载最新版。</p>
+
+  <div class="dl-grid">
+    <div class="dl">
+      <h3 data-zh="完整项目压缩包" data-en="Full project archive">完整项目压缩包</h3>
+      <p data-zh="包含脚本、示例配置、中英双语 README 和本主页源码，GitHub 自动打包的 main 分支最新版。"
+         data-en="Script, example config, bilingual README, and this homepage's source — the latest main branch, packed by GitHub.">
+         包含脚本、示例配置、中英双语 README 和本主页源码，GitHub 自动打包的 main 分支最新版。</p>
+      <a class="btn btn-accent" href="https://github.com/zenglingqian/clash-verge-whitelist/archive/refs/heads/main.zip">
+        <span data-zh="下载 .zip" data-en="Download .zip">下载 .zip</span></a>
+    </div>
+    <div class="dl">
+      <h3>clash.js</h3>
+      <p data-zh="全局扩展脚本本体。日常只改顶部几个配置区，main() 引擎不用动。"
+         data-en="The global extension script itself. Day to day, only edit the config sections at the top.">
+         全局扩展脚本本体。日常只改顶部几个配置区，main() 引擎不用动。</p>
+      <button class="btn btn-accent" type="button"
+        data-download="https://raw.githubusercontent.com/zenglingqian/clash-verge-whitelist/main/clash.js"
+        data-filename="clash.js">
+        <span data-zh="下载 clash.js" data-en="Download clash.js">下载 clash.js</span></button>
+    </div>
+    <div class="dl">
+      <h3>upload.example.yaml</h3>
+      <p data-zh="3 个 VLESS + WebSocket + TLS 节点模板，凭据为占位符，使用前换成自己的节点信息。"
+         data-en="Three VLESS + WebSocket + TLS node templates with placeholder credentials — replace them with your own.">
+         3 个 VLESS + WebSocket + TLS 节点模板，凭据为占位符，使用前换成自己的节点信息。</p>
+      <button class="btn btn-accent" type="button"
+        data-download="https://raw.githubusercontent.com/zenglingqian/clash-verge-whitelist/main/examples/upload.example.yaml"
+        data-filename="upload.example.yaml">
+        <span data-zh="下载示例配置" data-en="Download example config">下载示例配置</span></button>
+    </div>
+  </div>
+</section>
+
+<div class="banner">
+  <div class="banner-inner">
+    <h2 data-zh="在 GitHub 上查看源码" data-en="View the source on GitHub">在 GitHub 上查看源码</h2>
+    <p data-zh="规则顺序、DNS 设计、自定义方法和安全说明都在 README 里，中英双语。"
+       data-en="Rule order, DNS design, customization, and security notes are all in the bilingual README.">
+       规则顺序、DNS 设计、自定义方法和安全说明都在 README 里，中英双语。</p>
+    <a class="btn btn-primary" href="https://github.com/zenglingqian/clash-verge-whitelist" target="_blank" rel="noopener">
+      <span data-zh="打开 GitHub 仓库" data-en="Open GitHub repository">打开 GitHub 仓库</span></a>
+  </div>
+</div>
+
+<footer>
+  <span data-zh="图片来自 Unsplash · 本页由 GitHub Pages 部署" data-en="Photos from Unsplash · Deployed with GitHub Pages">图片来自 Unsplash · 本页由 GitHub Pages 部署</span>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ---- language toggle ----
+  let lang = "zh";
+  const langBtn = document.getElementById("langBtn");
+  langBtn.addEventListener("click", () => {
+    lang = lang === "zh" ? "en" : "zh";
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    document.title = lang === "zh" ? "Clash Verge 白名单分流配置" : "Clash Verge Whitelist Routing Config";
+    langBtn.textContent = lang === "zh" ? "English" : "中文";
+    document.querySelectorAll("[data-zh]").forEach(el => { el.textContent = el.dataset[lang]; });
+  });
+
+  // ---- direct download (fetch -> blob, so text files download instead of opening) ----
+  const toast = document.getElementById("toast");
+  let toastTimer;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+  }
+  document.querySelectorAll("[data-download]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const url = btn.dataset.download, name = btn.dataset.filename;
+      showToast(lang === "zh" ? "正在从 GitHub 下载 " + name + " …" : "Downloading " + name + " from GitHub…");
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(res.status);
+        const blob = await res.blob();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        showToast(lang === "zh" ? name + " 已开始下载" : name + " download started");
+      } catch (e) {
+        window.open(url, "_blank");
+      }
+    });
+  });
+</script>
+</body>
+</html>
